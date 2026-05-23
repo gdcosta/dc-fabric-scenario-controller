@@ -1,0 +1,549 @@
+{
+  "_comment": "Cisco DC Fabric ERP — Event Templates (tokenized + variance). Healthy baseline across all 15 sourcetypes plus 4 fault scenarios modelled on the real EMEA ERP incident.",
+  "_description": "Identity tokens (hydrated at startup from sites.json): __SITE__, __SC__, __sc__, __SN__, __IP__, __RTR__, __ESWI__, __LEAF__, __LEAF_ID__, __TE__, __ERP__, __ERP_IP__, __BLADE__, __CHASSIS__. Variance tokens (replaced at send time): %%HEALTH%% (88-99), %%TENANT_HEALTH%% (82-96), %%ERR_LO%% (0-5), %%CRC_LO%% (0-2), %%RESP_MS%% (30-80), %%LOSS_ZERO%% (0.0-0.3), %%BW_UTIL%% (10-35), %%LOAD_AVG_I%% (1-3), %%LOAD_AVG_D%% (10-90), %%JITTER%% (2-8), %%LATENCY%% (10-25), %%HPCT%% (85-98), %%TPCT%% (0-0), %%INPKT%% (20000-60000), %%OUTPKT%% (15000-45000), %%INBYTE%% (20000000-50000000), %%OUTBYTE%% (15000000-40000000), %%APD_RT%% (45-120), %%APD_CPM%% (80-200), %%APD_ERR%% (0-3).",
+  "_mutex_groups": {
+    "fabric": [
+      "erp_vpc_peer_link_failure",
+      "transceiver_failure"
+    ]
+  },
+  "_mutex_note": "Faults in the 'fabric' group write conflicting events to ACI and N9K sourcetypes. ucs_blade_failure and bgp_flap are independent.",
+  "healthy": {
+    "_description": "24 structurally distinct templates with runtime variance across 12 sourcetypes. Sent continuously when no faults are active for a site.",
+    "interval_seconds": 30,
+    "events": [
+      {"_comment": "── ACI Fabric Health (2 templates) ──"},
+      {
+        "id": "aci-fabric-health",
+        "sourcetype": "cisco:dc:aci:health",
+        "source": "cisco_nexus_aci://health_fabricHealthTotal",
+        "host_override": "apic11o.emea-sp.cisco.com",
+        "template": "chng=0\tcur=%%HEALTH%%\tdn=topology/health\tlcOwn=local\tmaxSev=info\tmodTs=TIMESTAMP_ISO\tprev=%%HEALTH%%\ttwScore=0\tupdTs=TIMESTAMP_ISO\tapic_host=apic11o.emea-sp.cisco.com\tactual_host=apic11o.emea-sp.cisco.com\tcomponent=fabricHealthTotal"
+      },
+      {
+        "id": "aci-tenant-health",
+        "sourcetype": "cisco:dc:aci:health",
+        "source": "cisco_nexus_aci://health_fvTenant",
+        "host_override": "apic11o.emea-sp.cisco.com",
+        "template": "chng=0\tcur=%%TENANT_HEALTH%%\tdn=uni/tn-ERP_EMEA/health\tlcOwn=local\tmaxSev=info\tmodTs=TIMESTAMP_ISO\tprev=%%TENANT_HEALTH%%\ttwScore=0\tupdTs=TIMESTAMP_ISO\tapic_host=apic11o.emea-sp.cisco.com\tactual_host=apic11o.emea-sp.cisco.com\tcomponent=fvTenant"
+      },
+      {"_comment": "── ACI Faults — minor/retaining (normal ops) (1 template) ──"},
+      {
+        "id": "aci-fault-minor",
+        "sourcetype": "cisco:dc:aci:class",
+        "source": "cisco_nexus_aci://classInfo_faultInst",
+        "host_override": "apic11o.emea-sp.cisco.com",
+        "template": "TIMESTAMP_ISO\tack=no\talert=no\tcause=port-down\tchangeSet=\tcode=F1263\tcreated=TIMESTAMP_ISO\tdelegated=no\tdescr=Port __sc__-e-fabric-eth1/1 is down on node __LEAF__ in pod 1\tdn=topology/pod-1/node-__LEAF_ID__/sys/phys-[eth1/1]/fault-F1263\tdomain=access\thighestSeverity=minor\tlastTransition=TIMESTAMP_ISO\tlc=retaining\toccur=1\torigSeverity=minor\tprevSeverity=minor\trule=ethpm-if-port-down-fabric\tseverity=minor\tsubject=port-down\ttype=communications\tapic_host=apic11o.emea-sp.cisco.com\tactual_host=apic11o.emea-sp.cisco.com\tcomponent=faultInst"
+      },
+      {"_comment": "── Nexus 9K Interface (2 templates) ──"},
+      {
+        "id": "n9k-interface-healthy",
+        "sourcetype": "cisco:dc:nexus9k",
+        "source": "cisco_nexus_9k://nxinterface",
+        "host_override": "__ESWI__",
+        "template": "{\"timestamp\": \"TIMESTAMP_ISO\", \"component\": \"nxinterface\", \"device\": \"10.0.0.__IP__:443\", \"Row_info\": {\"interface\": \"Ethernet1/49\", \"state\": \"up\", \"state_rsn_desc\": \"none\", \"admin_state\": \"up\", \"share_state\": \"Dedicated\", \"eth_hw_desc\": \"100000 Ethernet\", \"eth_hw_addr\": \"70da.4842.48__sc__\", \"eth_mtu\": \"9216\", \"eth_bw\": \"100000000\", \"eth_speed\": \"100G\", \"eth_duplex\": \"full\", \"eth_link_flapped\": \"never\", \"eth_inucast\": \"%%INPKT%%\", \"eth_inmcast\": \"8433\", \"eth_inpkts\": \"%%INPKT%%\", \"eth_inbytes\": \"%%INBYTE%%\", \"eth_outucast\": \"%%OUTPKT%%\", \"eth_outpkts\": \"%%OUTPKT%%\", \"eth_outbytes\": \"%%OUTBYTE%%\", \"eth_inerr\": \"%%ERR_LO%%\", \"eth_outerr\": \"0\", \"eth_crc\": \"%%CRC_LO%%\", \"eth_runts\": \"0\", \"eth_giants\": \"0\", \"eth_indiscard\": \"0\", \"eth_outdiscard\": \"0\"}}"
+      },
+      {
+        "id": "n9k-transceiver-healthy",
+        "sourcetype": "cisco:dc:nexus9k",
+        "source": "cisco_nexus_9k://nxtransceiver",
+        "host_override": "__ESWI__",
+        "template": "{\"timestamp\": \"TIMESTAMP_ISO\", \"component\": \"nxtransceiver\", \"device\": \"10.0.0.__IP__:443\", \"Row_info\": {\"interface\": \"Ethernet1/49\", \"sfp\": \"present\", \"type\": \"QSFP-100G-SR4-S\", \"name\": \"CISCO-FINISAR\", \"partnum\": \"10-3206-01\", \"rev\": \"01\", \"serialnum\": \"FNS__SC__0001\", \"temperature\": \"32.5\", \"voltage\": \"3.31\", \"rx_pwr\": \"-1.22\", \"tx_pwr\": \"-1.01\", \"cisco_id\": \"17\", \"cisco_ext_id\": \"220\", \"cisco_part_number\": \"10-3206-01\", \"cisco_product_id\": \"QSFP-100G-SR4-S\"}}"
+      },
+      {"_comment": "── Cisco IOS Syslog (3 templates) ──"},
+      {
+        "id": "ios-ospf-healthy",
+        "sourcetype": "cisco:ios",
+        "source": "cisco:ios",
+        "host_override": "__RTR__",
+        "template": "TIMESTAMP_ISO TIMESTAMP_SYSLOG __RTR__ 12345: TIMESTAMP_SYSLOG CET: %OSPF-5-ADJCHG: Process 1, Nbr 10.0.0.1 on Ethernet1/0/1 from LOADING to FULL, Loading Done"
+      },
+      {
+        "id": "ios-lineproto-up",
+        "sourcetype": "cisco:ios",
+        "source": "cisco:ios",
+        "host_override": "__ESWI__",
+        "template": "TIMESTAMP_ISO TIMESTAMP_SYSLOG __ESWI__ 46700: TIMESTAMP_SYSLOG CET: %LINEPROTO-5-UPDOWN: Line protocol on Interface Ethernet1/0/1, changed state to up"
+      },
+      {
+        "id": "ios-config-change",
+        "sourcetype": "cisco:ios",
+        "source": "cisco:ios",
+        "host_override": "__RTR__",
+        "template": "TIMESTAMP_ISO TIMESTAMP_SYSLOG __RTR__ 12400: TIMESTAMP_SYSLOG CET: %SYS-5-CONFIG_I: Configured from console by admin on vty0 (10.14.1.50)"
+      },
+      {"_comment": "── UCS Compute (3 templates) ──"},
+      {
+        "id": "ucs-blade-healthy",
+        "sourcetype": "cisco:ucs",
+        "source": "cisco:ucs:computeBlade",
+        "host_override": "__CHASSIS__",
+        "template": "dn=\"sys/chassis-1/blade-__SN__\",operState=\"ok\",operPower=\"on\",thermalStatus=\"ok\",loadAvg=\"%%LOAD_AVG_I%%.%%LOAD_AVG_D%%\",totalMemory=\"131072\",availableMemory=\"98304\",numOfCpus=\"2\",numOfCores=\"24\",faultCount=\"0\",serviceProfile=\"__sc__-erp-sp-0__SN__\",ucs_host=\"__CHASSIS__\",site=\"__SITE__\",name=\"__CHASSIS__\",address=\"10.14.22.1\""
+      },
+      {
+        "id": "ucs-fi-healthy",
+        "sourcetype": "cisco:ucs",
+        "source": "cisco:ucs:etherPIo",
+        "host_override": "__CHASSIS__",
+        "template": "dn=\"sys/switch-A/slot-1/switch-ether/port-__SN__\",operState=\"up\",bandwidthUtilPct=\"%%BW_UTIL%%\",portChannelState=\"up\",activeUplinkCount=\"4\",degradedUplinkCount=\"0\",overallStatus=\"healthy\",model=\"UCS-FI-6454\",ucs_host=\"__CHASSIS__\",site=\"__SITE__\",name=\"__CHASSIS__\",address=\"10.14.22.1\""
+      },
+      {
+        "id": "ucs-fault-minor",
+        "sourcetype": "cisco:ucs",
+        "source": "cisco:ucs:faultInst",
+        "host_override": "__CHASSIS__",
+        "template": "ack=\"no\",alert=\"no\",cause=\"none\",code=\"F0001\",created=\"TIMESTAMP_ISO\",delegated=\"no\",descr=\"Minor environmental alert on __BLADE__ — temperature within acceptable range\",dn=\"sys/chassis-1/blade-__SN__/board/temp-stats\",domain=\"environmental\",highestSeverity=\"info\",lastTransition=\"TIMESTAMP_ISO\",lc=\"retaining\",occur=\"1\",origSeverity=\"info\",prevSeverity=\"info\",rule=\"blade-temp-info\",severity=\"info\",subject=\"temperature-info\",type=\"environmental\",ucs_host=\"__CHASSIS__\",site=\"__SITE__\",name=\"__CHASSIS__\",address=\"10.14.22.1\""
+      },
+      {"_comment": "── ThousandEyes (3 templates) ──"},
+      {
+        "id": "te-alert-cleared",
+        "sourcetype": "cisco:thousandeyes:alerts",
+        "source": "thousandeyes://http_tests",
+        "host_override": "thousandeyes-hec",
+        "template": "TIMESTAMP_ISO {\"alert\":{\"id\":\"100__SN__01\",\"severity\":\"INFO\",\"test\":{\"id\":100__LEAF_ID__,\"name\":\"ERP Application - HTTP Test\",\"type\":\"http-server\"},\"rule\":{\"id\":5001,\"name\":\"HTTP Response Time >= 100ms\",\"expression\":\"Response time >= 100 ms\"},\"triggered\":null,\"cleared\":1745539200,\"targets\":[{\"agentId\":500__SN__,\"agentName\":\"__TE__\",\"location\":\"__SITE__, __COUNTRY__\"}]},\"testId\":100__LEAF_ID__,\"testName\":\"ERP Application - HTTP Test\",\"alert_type\":\"HTTP_SERVER\",\"thousandeyes_account_id\":\"88001\",\"orgId\":\"12345\",\"eventType\":\"ALERT_NOTIFICATION\",\"alertState\":true,\"severity\":\"INFO\",\"signature\":\"HTTP Response Time >= 100ms\",\"date\":\"TIMESTAMP_ISO\",\"site\":\"__SITE__\",\"metricsAtStart\":{\"responseTime\":%%RESP_MS%%,\"packetLoss\":%%LOSS_ZERO%%}}"
+      },
+      {
+        "id": "te-pathvis-healthy",
+        "sourcetype": "cisco:thousandeyes:path-vis",
+        "source": "thousandeyes://path_trace",
+        "host_override": "thousandeyes-hec",
+        "template": "TIMESTAMP_ISO {\"agentId\":500__SN__,\"agentName\":\"__TE__\",\"testId\":100210,\"testName\":\"ERP Application - Path Trace\",\"date\":\"TIMESTAMP_ISO\",\"sourceIp\":\"__ERP_IP__\",\"serverIp\":\"185.56.128.10\",\"server\":\"erp-cdn.emea.corp\",\"allHopsNormal\":true,\"problemHop\":null,\"problemNode\":null,\"hopLatencyMs\":%%LATENCY%%,\"ispHopLatencyMs\":%%JITTER%%,\"ispStatus\":\"clean\",\"enterpriseEdgeStatus\":\"healthy\",\"conclusion\":\"All hops within threshold — no issues detected\",\"pathTraces\":[{\"responseTime\":%%RESP_MS%%,\"numberOfHops\":8,\"path\":[{\"hop\":1,\"ip\":\"10.14.22.1\",\"delay\":1},{\"hop\":8,\"ip\":\"185.56.128.10\",\"delay\":%%LATENCY%%}]}],\"agent\":{\"agentId\":500__SN__,\"agentName\":\"__TE__\",\"location\":\"__SITE__, __COUNTRY__\"},\"thousandeyes_account_id\":\"88001\",\"site\":\"__SITE__\"}"
+      },
+      {
+        "id": "te-metric-healthy",
+        "sourcetype": "cisco:thousandeyes:metric",
+        "source": "thousandeyes://bgp",
+        "host_override": "thousandeyes-hec",
+        "template": "TIMESTAMP_ISO {\"prefix\":\"185.56.128.0/22\",\"reachabilityPct\":100.0,\"pathChanges\":0,\"status\":\"healthy\",\"monitorCount\":12,\"monitorsReachable\":12,\"summary\":\"BGP prefix fully reachable from all monitors\",\"thousandeyes\":{\"test\":{\"id\":100220,\"name\":\"ERP Prefix BGP Reachability\"}},\"site\":\"__SITE__\"}"
+      },
+      {"_comment": "── XDR (2 templates) ──"},
+      {
+        "id": "xdr-endpoint-healthy",
+        "sourcetype": "cisco:xdr:endpoints",
+        "source": "cisco:xdr:endpoints",
+        "host_override": "xdr-collector",
+        "template": "TIMESTAMP_ISO {\"timestamp\":\"TIMESTAMP_ISO\",\"endpointIp\":\"__ERP_IP__\",\"endpointHost\":\"__ERP__\",\"site\":\"__SITE__\",\"healthScore\":%%HPCT%%,\"threatScore\":%%TPCT%%,\"isolationStatus\":\"not_isolated\",\"connectorStatus\":\"active\",\"os\":\"Windows_Server_2022\",\"alertActive\":false}"
+      },
+      {
+        "id": "xdr-verdict-clean",
+        "sourcetype": "cisco:xdr:verdicts",
+        "source": "cisco:xdr:verdicts",
+        "host_override": "xdr-collector",
+        "template": "TIMESTAMP_ISO {\"timestamp\":\"TIMESTAMP_ISO\",\"verdictId\":\"VRD-ROUTINE-__SC__-0__SN__\",\"endpointIp\":\"__ERP_IP__\",\"endpointHost\":\"__ERP__\",\"disposition\":\"benign\",\"confidencePct\":95,\"reason\":\"Routine scan — no indicators of compromise detected on __ERP__. All process signatures valid.\",\"correlatedEvents\":\"NONE\",\"observableCount\":0,\"allObservablesBlocked\":true,\"dataExfiltrationDetected\":false,\"lateralMovementDetected\":false,\"malwareDetected\":false,\"iocMatch\":false,\"verdictSource\":\"XDR_ML_ENGINE\",\"site\":\"__SITE__\"}"
+      },
+      {"_comment": "── AppDynamics (2 templates) ──"},
+      {
+        "id": "appd-bt-healthy",
+        "sourcetype": "appdynamics_status",
+        "source": "appdynamics_status",
+        "host_override": "appd-collector",
+        "template": "TIMESTAMP_ISO {\"application_id\": 101, \"application_name\": \"SAP_ERP_EMEA\", \"averageResponseTime\": %%APD_RT%%, \"business_transaction_id\": 5001, \"business_transaction_name\": \"SAP_ERP_SubmitPurchaseOrder\", \"callsPerMinute\": %%APD_CPM%%, \"controller_url\": \"https://cisco-emea.saas.appdynamics.com\", \"errorPercent\": %%APD_ERR%%, \"name\": \"SAP_ERP_SubmitPurchaseOrder\", \"slaStatus\": \"NORMAL\", \"slaThresholdMs\": 500, \"timestamp\": \"TIMESTAMP_ISO\"}"
+      },
+      {
+        "id": "appd-db-healthy",
+        "sourcetype": "appdynamics_status",
+        "source": "appdynamics_status",
+        "host_override": "appd-collector",
+        "template": "TIMESTAMP_ISO {\"application_id\": 101, \"application_name\": \"SAP_ERP_EMEA\", \"averageResponseTime\": %%RESP_MS%%, \"business_transaction_id\": 5002, \"business_transaction_name\": \"SAP_HANA_DBQuery\", \"callsPerMinute\": %%APD_CPM%%, \"controller_url\": \"https://cisco-emea.saas.appdynamics.com\", \"errorPercent\": %%APD_ERR%%, \"name\": \"SAP_HANA_DBQuery\", \"slaStatus\": \"NORMAL\", \"slaThresholdMs\": 200, \"timestamp\": \"TIMESTAMP_ISO\"}"
+      },
+      {"_comment": "── Nexus Dashboard (1 template — cleared anomaly) ──"},
+      {
+        "id": "nd-anomaly-cleared",
+        "sourcetype": "cisco:dc:nd:anomalies",
+        "source": "anomalies",
+        "host_override": "nd.emea-sp.cisco.com",
+        "template": "TIMESTAMP_ISO {\"anomalyId\": \"ROUTINE-__SC__-__SN__\", \"category\": \"RESOURCE_UTILIZATION\", \"startTs\": \"TIMESTAMP_ISO\", \"endTs\": \"TIMESTAMP_ISO\", \"anomalyScore\": 15, \"fabricName\": \"ACI1\", \"entityName\": \"pod-1/node-__LEAF_ID__\", \"resourceType\": \"RESOURCE_UTILIZATION\", \"resourceName\": \"CPU\", \"anomalyStr\": \"CPU utilization on __LEAF__ returned to normal range\", \"anomalyReason\": \"CPU utilization on __LEAF__ is within acceptable bounds\", \"severity\": \"info\", \"anomalyType\": \"RESOURCE_UTILIZATION\", \"acknowledged\": false, \"cleared\": true, \"clearTs\": \"TIMESTAMP_ISO\", \"alertType\": \"anomaly\", \"mnemonicTitle\": \"RESOURCE_UTILIZATION\", \"siteName\": \"ACI1\", \"nd_host\": \"nd.emea-sp.cisco.com\", \"insights_group\": \"default\"}"
+      }
+    ]
+  },
+  "faults": {
+    "erp_vpc_peer_link_failure": {
+      "_description": "CRITICAL — ACI vPC peer-link failure on leaf nodes causes ERP outage. Physical interface eth1/49 goes down, cascading vPC collapse, UCS NIC failover, and application impact. Models the real EMEA ERP P1 incident.",
+      "mutex_group": "fabric",
+      "phases": [
+        {
+          "phase": 1,
+          "name": "ACI Interface & Fabric Faults",
+          "delay_seconds": 0,
+          "description": "Physical interface eth1/49 fails on leaf node. ACI raises major fault. IOS detects LINEPROTO down on the connected edge switch.",
+          "events": [
+            {
+              "id": "vpc-aci-fault-if-down",
+              "sourcetype": "cisco:dc:aci:class",
+              "source": "cisco_nexus_aci://classInfo_faultInst",
+              "host_override": "apic11o.emea-sp.cisco.com",
+              "template": "TIMESTAMP_ISO\tack=no\talert=no\tcause=interface-physical-down\tchangeSet=operSt:down, operStQual:sfpAbsent(connected)\tcode=F1394\tcreated=TIMESTAMP_ISO\tdelegated=yes\tdescr=Physical interface eth1/49 is down on node __LEAF__ — sfpAbsent(connected)\tdn=topology/pod-1/node-__LEAF_ID__/sys/phys-[eth1/49]/fault-F1394\tdomain=access\thighestSeverity=major\tlastTransition=TIMESTAMP_ISO\tlc=raised\toccur=1\torigSeverity=major\tprevSeverity=major\trule=ethpm-if-port-down-fabric\tseverity=major\tsubject=port-down\ttype=communications\tapic_host=apic11o.emea-sp.cisco.com\tactual_host=apic11o.emea-sp.cisco.com\tcomponent=faultInst"
+            },
+            {
+              "id": "vpc-n9k-if-down",
+              "sourcetype": "cisco:dc:nexus9k",
+              "source": "cisco_nexus_9k://nxinterface",
+              "host_override": "__ESWI__",
+              "template": "{\"timestamp\": \"TIMESTAMP_ISO\", \"component\": \"nxinterface\", \"device\": \"10.0.0.__IP__:443\", \"Row_info\": {\"interface\": \"Ethernet1/49\", \"state\": \"down\", \"state_rsn_desc\": \"XCVR not inserted\", \"admin_state\": \"up\", \"eth_hw_desc\": \"100000 Ethernet\", \"eth_speed\": \"100G\", \"eth_duplex\": \"full\", \"eth_link_flapped\": \"00:00:01\", \"eth_inucast\": \"24282\", \"eth_inpkts\": \"36454\", \"eth_inbytes\": \"30018963\", \"eth_outucast\": \"18313\", \"eth_outpkts\": \"29677\", \"eth_outbytes\": \"36344117\", \"eth_inerr\": \"7784\", \"eth_outerr\": \"278\", \"eth_crc\": \"3847\", \"eth_runts\": \"0\", \"eth_giants\": \"0\", \"eth_indiscard\": \"0\", \"eth_outdiscard\": \"0\"}}"
+            },
+            {
+              "id": "vpc-ios-lineproto-down",
+              "sourcetype": "cisco:ios",
+              "source": "cisco:ios",
+              "host_override": "__ESWI__",
+              "template": "TIMESTAMP_ISO TIMESTAMP_SYSLOG __ESWI__ 46659: TIMESTAMP_SYSLOG CET: %LINEPROTO-5-UPDOWN: Line protocol on Interface Ethernet1/49, changed state to down"
+            },
+            {
+              "id": "vpc-aci-health-drop",
+              "sourcetype": "cisco:dc:aci:health",
+              "source": "cisco_nexus_aci://health_fabricHealthTotal",
+              "host_override": "apic11o.emea-sp.cisco.com",
+              "template": "chng=-22\tcur=71\tdn=topology/health\tlcOwn=local\tmaxSev=major\tmodTs=TIMESTAMP_ISO\tprev=93\ttwScore=0\tupdTs=TIMESTAMP_ISO\tapic_host=apic11o.emea-sp.cisco.com\tactual_host=apic11o.emea-sp.cisco.com\tcomponent=fabricHealthTotal"
+            }
+          ]
+        },
+        {
+          "phase": 2,
+          "name": "vPC Peer-Link Collapse",
+          "delay_seconds": 30,
+          "description": "vPC peer-link fully collapses. ACI raises critical vPC down fault. Downstream interfaces on the affected leaf go operationally down.",
+          "events": [
+            {
+              "id": "vpc-aci-vpc-down",
+              "sourcetype": "cisco:dc:aci:class",
+              "source": "cisco_nexus_aci://classInfo_faultInst",
+              "host_override": "apic11o.emea-sp.cisco.com",
+              "template": "TIMESTAMP_ISO\tack=no\talert=no\tcause=interface-vpc-down\tchangeSet=localOperSt:down, remoteOperSt:down\tcode=F1296\tcreated=TIMESTAMP_ISO\tdelegated=yes\tdescr=vPC erp-app-PolGrp is down in Pod 1 node __LEAF_ID__ fabric hostname __LEAF__\tdn=topology/pod-1/node-__LEAF_ID__/sys/vpc/inst/dom-100/if-605/fault-F1296\tdomain=infra\thighestSeverity=major\tlastTransition=TIMESTAMP_ISO\tlc=raised\toccur=1\torigSeverity=major\tprevSeverity=major\trule=vpc-if-if-down\tseverity=major\tsubject=if-down\ttype=communications\tapic_host=apic11o.emea-sp.cisco.com\tactual_host=apic11o.emea-sp.cisco.com\tcomponent=faultInst"
+            },
+            {
+              "id": "vpc-ios-link-updown",
+              "sourcetype": "cisco:ios",
+              "source": "cisco:ios",
+              "host_override": "__ESWI__",
+              "template": "TIMESTAMP_ISO TIMESTAMP_SYSLOG __ESWI__ 46671: TIMESTAMP_SYSLOG CET: %LINK-3-UPDOWN: Interface port-channel49, changed state to down"
+            },
+            {
+              "id": "vpc-aci-tenant-health-drop",
+              "sourcetype": "cisco:dc:aci:health",
+              "source": "cisco_nexus_aci://health_fvTenant",
+              "host_override": "apic11o.emea-sp.cisco.com",
+              "template": "chng=-35\tcur=55\tdn=uni/tn-ERP_EMEA/health\tlcOwn=local\tmaxSev=major\tmodTs=TIMESTAMP_ISO\tprev=90\ttwScore=0\tupdTs=TIMESTAMP_ISO\tapic_host=apic11o.emea-sp.cisco.com\tactual_host=apic11o.emea-sp.cisco.com\tcomponent=fvTenant"
+            }
+          ]
+        },
+        {
+          "phase": 3,
+          "name": "UCS NIC Failover & Link Flap",
+          "delay_seconds": 60,
+          "description": "UCS blades connected to the affected edge switch detect link loss. Fabric Interconnect triggers vNIC migration. Link-flap faults are raised.",
+          "events": [
+            {
+              "id": "vpc-ucs-migration",
+              "sourcetype": "cisco:ucs",
+              "source": "cisco:ucs:lsServer",
+              "host_override": "__CHASSIS__",
+              "template": "eventType=\"SERVICE_PROFILE_MIGRATION\",migrationId=\"MIG-__SC__-001\",dn=\"sys/chassis-1/blade-__SN__\",bladeId=\"__BLADE__\",chassisId=\"__CHASSIS__\",serviceProfile=\"__sc__-erp-sp-0__SN__\",fromFi=\"FI-A\",toFi=\"FI-B\",vnic=\"eth0\",uplinkPort=\"Ethernet1/1\",connectedSwitch=\"__ESWI__\",status=\"completed\",linkFlapDetected=\"true\",triggeredBy=\"fabric-interconnect-failover\",descr=\"vNIC eth0 migrated from FI-A to FI-B due to uplink loss on __ESWI__ — link-flap detected\",ucs_host=\"__CHASSIS__\",site=\"__SITE__\",name=\"__CHASSIS__\",address=\"10.14.22.1\""
+            },
+            {
+              "id": "vpc-ucs-fault-linkflap",
+              "sourcetype": "cisco:ucs",
+              "source": "cisco:ucs:faultInst",
+              "host_override": "__CHASSIS__",
+              "template": "ack=\"no\",alert=\"no\",cause=\"link-flap\",code=\"F0532\",created=\"TIMESTAMP_ISO\",delegated=\"no\",descr=\"vNIC eth0 on blade __BLADE__ FI-A uplink lost — link-flap detected during vPC peer-link degradation on fabric interconnect\",dn=\"sys/chassis-1/blade-__SN__/fabric-A/path-ep-[eth0]\",domain=\"access\",highestSeverity=\"major\",lastTransition=\"TIMESTAMP_ISO\",lc=\"raised\",occur=\"1\",origSeverity=\"major\",prevSeverity=\"major\",rule=\"vnic-uplink-flap-detect\",severity=\"major\",subject=\"link-flap-detected\",type=\"operational\",ucs_host=\"__CHASSIS__\",site=\"__SITE__\",name=\"__CHASSIS__\",address=\"10.14.22.1\""
+            },
+            {
+              "id": "vpc-ucs-fi-degraded",
+              "sourcetype": "cisco:ucs",
+              "source": "cisco:ucs:etherPIo",
+              "host_override": "__CHASSIS__",
+              "template": "dn=\"sys/switch-A/slot-1/switch-ether/port-__SN__\",operState=\"down\",bandwidthUtilPct=\"0\",portChannelState=\"degraded\",activeUplinkCount=\"2\",degradedUplinkCount=\"2\",overallStatus=\"degraded\",model=\"UCS-FI-6454\",ucs_host=\"__CHASSIS__\",site=\"__SITE__\",name=\"__CHASSIS__\",address=\"10.14.22.1\""
+            }
+          ]
+        },
+        {
+          "phase": 4,
+          "name": "Application Impact — TE Alerts & AppD SLA Breach",
+          "delay_seconds": 90,
+          "description": "ThousandEyes HTTP tests detect elevated latency. AppDynamics reports SLA violations on ERP business transactions. Application is degraded.",
+          "events": [
+            {
+              "id": "vpc-te-alert-firing",
+              "sourcetype": "cisco:thousandeyes:alerts",
+              "source": "thousandeyes://http_tests",
+              "host_override": "thousandeyes-hec",
+              "template": "TIMESTAMP_ISO {\"alert\":{\"id\":\"100__SN__09\",\"severity\":\"MAJOR\",\"test\":{\"id\":100__LEAF_ID__,\"name\":\"ERP Application - HTTP Test\",\"type\":\"http-server\"},\"rule\":{\"id\":5001,\"name\":\"HTTP Response Time >= 100ms\",\"expression\":\"Response time >= 100 ms\",\"notes\":\"ERP application latency threshold\"},\"triggered\":1745539200,\"cleared\":null,\"targets\":[{\"agentId\":500__SN__,\"agentName\":\"__TE__\",\"location\":\"__SITE__, __COUNTRY__\"}]},\"testId\":100__LEAF_ID__,\"testName\":\"ERP Application - HTTP Test\",\"alert_type\":\"HTTP_SERVER\",\"thousandeyes_account_id\":\"88001\",\"orgId\":\"12345\",\"eventType\":\"ALERT_NOTIFICATION\",\"alertState\":false,\"severity\":\"MAJOR\",\"signature\":\"HTTP Response Time >= 100ms\",\"date\":\"TIMESTAMP_ISO\",\"site\":\"__SITE__\",\"metricsAtStart\":{\"responseTime\":417,\"packetLoss\":1}}"
+            },
+            {
+              "id": "vpc-te-pathvis-problem",
+              "sourcetype": "cisco:thousandeyes:path-vis",
+              "source": "thousandeyes://path_trace",
+              "host_override": "thousandeyes-hec",
+              "template": "TIMESTAMP_ISO {\"agentId\":500__SN__,\"agentName\":\"__TE__\",\"testId\":100210,\"testName\":\"ERP Application - Path Trace\",\"date\":\"TIMESTAMP_ISO\",\"sourceIp\":\"__ERP_IP__\",\"serverIp\":\"185.56.128.10\",\"server\":\"erp-cdn.emea.corp\",\"allHopsNormal\":false,\"problemHop\":4,\"problemNode\":\"__sc__-dc-spine-__LEAF_ID__.emea.corp\",\"problemNodeIp\":\"10.0.0.__IP__\",\"hopLatencyMs\":404,\"ispHopLatencyMs\":10,\"ispStatus\":\"clean\",\"enterpriseEdgeStatus\":\"degraded\",\"conclusion\":\"Latency spike isolated to enterprise DC fabric — ISP eliminated\",\"pathTraces\":[{\"responseTime\":404,\"numberOfHops\":8,\"path\":[{\"hop\":1,\"ip\":\"10.14.22.1\",\"delay\":1},{\"hop\":4,\"ip\":\"10.0.0.__IP__\",\"delay\":404}]}],\"agent\":{\"agentId\":500__SN__,\"agentName\":\"__TE__\",\"location\":\"__SITE__, __COUNTRY__\"},\"thousandeyes_account_id\":\"88001\",\"site\":\"__SITE__\"}"
+            },
+            {
+              "id": "vpc-appd-sla-breach",
+              "sourcetype": "appdynamics_status",
+              "source": "appdynamics_status",
+              "host_override": "appd-collector",
+              "template": "TIMESTAMP_ISO {\"application_id\": 101, \"application_name\": \"SAP_ERP_EMEA\", \"averageResponseTime\": 1510, \"business_transaction_id\": 5002, \"business_transaction_name\": \"SAP_HANA_DBQuery\", \"callsPerMinute\": 39, \"controller_url\": \"https://cisco-emea.saas.appdynamics.com\", \"errorPercent\": 47, \"name\": \"SAP_HANA_DBQuery\", \"slaStatus\": \"VIOLATED\", \"slaThresholdMs\": 200, \"timestamp\": \"TIMESTAMP_ISO\"}"
+            },
+            {
+              "id": "vpc-appd-event-critical",
+              "sourcetype": "appdynamics_events",
+              "source": "appdynamics_events",
+              "host_override": "appd-collector",
+              "template": "TIMESTAMP_ISO {\"affectedEntityDefinition\": {\"entityType\": \"BUSINESS_TRANSACTION\", \"name\": \"SAP_ERP_SubmitPurchaseOrder\"}, \"application_name\": \"SAP_ERP_EMEA\", \"applicationId\": 101, \"controller_url\": \"https://cisco-emea.saas.appdynamics.com\", \"eventType\": \"POLICY_OPEN_CRITICAL\", \"healthRuleDescription\": \"Response time exceeds SLA threshold of 500ms\", \"healthRuleId\": 2001, \"healthRuleName\": \"Business Transaction Response Time - SLA Breach\", \"healthRuleType\": \"BUSINESS_TRANSACTION\", \"node_name\": \"__ERP__\", \"severity\": \"CRITICAL\", \"summary\": \"Average response time 865ms exceeded SLA threshold 500ms on node __ERP__ — database connection pool at 94 pct utilisation due to fabric disruption on ACI node __LEAF_ID__\", \"tier_name\": \"ERP-Web\", \"timestamp\": \"TIMESTAMP_ISO\"}"
+            }
+          ]
+        },
+        {
+          "phase": 5,
+          "name": "XDR Alerts & ND Anomalies",
+          "delay_seconds": 120,
+          "description": "XDR detects anomalous outbound connection burst from ERP servers (SAP agent reconnect). ND raises critical VPC_DOWN anomaly. All connections blocked by ASA.",
+          "events": [
+            {
+              "id": "vpc-xdr-incident",
+              "sourcetype": "cisco:xdr:incidents",
+              "source": "cisco:xdr:incidents",
+              "host_override": "xdr-collector",
+              "template": "TIMESTAMP_ISO {\"allBlocked\":true,\"analystNotes\":\"XDR auto-classified as benign. SAP database agent reconnect burst follows ACI fabric disruption — vPC peer-link failure on node __LEAF_ID__ caused NIC failover across compute layer. All connection attempts blocked by ASA perimeter. No lateral movement, no data exfiltration.\",\"affectedIp\":\"__ERP_IP__\",\"confidence\":72,\"context\":[{\"assets\":[{\"title\":\"__ERP__\",\"type\":\"endpoint\"}]}],\"correlatedInfraEvent\":\"ACI vPC peer-link failure on leaf node __LEAF_ID__ — triggered by physical interface flapping on spine uplinks\",\"created\":\"TIMESTAMP_ISO\",\"disposition\":\"benign\",\"id\":\"INC-XDR-__SC__-00__SN__\",\"lastUpdated\":\"TIMESTAMP_ISO\",\"observableCount\":12,\"scores\":{\"global\":763},\"securityPosture\":\"held\",\"severity\":\"low\",\"short_description\":\"Outbound connection burst from __ERP__ during ACI fabric vPC instability on node __LEAF_ID__\",\"site\":\"__SITE__\",\"status\":\"Open\",\"tactics\":[\"command-and-control\"],\"techniques\":[\"T1071.001\"],\"title\":\"Anomalous outbound connection burst from __ERP__ — correlated with ACI fabric vPC instability\"}"
+            },
+            {
+              "id": "vpc-xdr-observable",
+              "sourcetype": "cisco:xdr:observables",
+              "source": "cisco:xdr:observables",
+              "host_override": "xdr-collector",
+              "template": "TIMESTAMP_ISO {\"timestamp\":\"TIMESTAMP_ISO\",\"type\":\"network_connection\",\"observableId\":\"OBS-__SC__-__SN__\",\"srcIp\":\"__ERP_IP__\",\"srcHost\":\"__ERP__\",\"srcPort\":49821,\"dstIp\":\"91.108.4.200\",\"dstPort\":443,\"protocol\":\"TCP\",\"action\":\"blocked\",\"blockedBy\":\"ASA-__SC__-PERIMETER\",\"asaRule\":\"acmetechinbound\",\"process\":\"sap_update_agent.exe\",\"processPath\":\"C:\\\\Program Files\\\\SAP\\\\UpdateAgent\\\\sap_update_agent.exe\",\"signatureValid\":true,\"triggerClassification\":\"FABRIC_DISRUPTION_RETRY\",\"xdrScore\":22,\"site\":\"__SITE__\"}"
+            },
+            {
+              "id": "vpc-xdr-endpoint-alert",
+              "sourcetype": "cisco:xdr:endpoints",
+              "source": "cisco:xdr:endpoints",
+              "host_override": "xdr-collector",
+              "template": "TIMESTAMP_ISO {\"timestamp\":\"TIMESTAMP_ISO\",\"endpointIp\":\"__ERP_IP__\",\"endpointHost\":\"__ERP__\",\"site\":\"__SITE__\",\"healthScore\":45,\"threatScore\":22,\"isolationStatus\":\"not_isolated\",\"connectorStatus\":\"active\",\"os\":\"Windows_Server_2022\",\"alertActive\":true}"
+            },
+            {
+              "id": "vpc-nd-anomaly-critical",
+              "sourcetype": "cisco:dc:nd:anomalies",
+              "source": "anomalies",
+              "host_override": "nd.emea-sp.cisco.com",
+              "template": "TIMESTAMP_ISO {\"anomalyId\": \"__SC__-VPC-__SN__\", \"category\": \"CONNECTIVITY\", \"startTs\": \"TIMESTAMP_ISO\", \"endTs\": \"TIMESTAMP_ISO\", \"activeTs\": \"TIMESTAMP_ISO\", \"anomalyScore\": 83, \"fabricName\": \"ACI1\", \"entityName\": \"erp-vpc-PolGrp\", \"resourceType\": \"VPC_DOWN\", \"resourceName\": \"VPC\", \"anomalyStr\": \"VPC erp-vpc-PolGrp in domain 100 on __LEAF__ is currently down (0 active members)\", \"anomalyReason\": \"vpc erp-vpc-PolGrp on __LEAF__ is down\", \"severity\": \"critical\", \"anomalyType\": \"VPC_DOWN\", \"acknowledged\": false, \"cleared\": false, \"streamingAnomaly\": true, \"alertType\": \"anomaly\", \"mnemonicTitle\": \"VPC_DOWN\", \"mnemonicDescription\": \"Both sides of the vpc port-channel are down\", \"siteName\": \"ACI1\", \"nd_host\": \"nd.emea-sp.cisco.com\", \"insights_group\": \"default\"}"
+            }
+          ]
+        }
+      ]
+    },
+    "transceiver_failure": {
+      "_description": "Optics degradation on a spine uplink. Transceiver reports absent/failing, CRC errors accumulate, interface eventually flaps. Subtle at first, escalates.",
+      "mutex_group": "fabric",
+      "phases": [
+        {
+          "phase": 1,
+          "name": "Transceiver Warning",
+          "delay_seconds": 0,
+          "description": "N9K transceiver reports absent or degraded RX power. ACI raises warning-level fault.",
+          "events": [
+            {
+              "id": "xcvr-n9k-absent",
+              "sourcetype": "cisco:dc:nexus9k",
+              "source": "cisco_nexus_9k://nxtransceiver",
+              "host_override": "__ESWI__",
+              "template": "{\"timestamp\": \"TIMESTAMP_ISO\", \"component\": \"nxtransceiver\", \"device\": \"10.0.0.__IP__:443\", \"Row_info\": {\"interface\": \"Ethernet1/49\", \"sfp\": \"absent\", \"type\": \"UNKNOWN\", \"name\": \"N/A\", \"partnum\": \"N/A\", \"serialnum\": \"N/A\", \"temperature\": \"0\", \"voltage\": \"0\", \"rx_pwr\": \"N/A\", \"tx_pwr\": \"N/A\"}}"
+            },
+            {
+              "id": "xcvr-aci-fault-warning",
+              "sourcetype": "cisco:dc:aci:class",
+              "source": "cisco_nexus_aci://classInfo_faultInst",
+              "host_override": "apic11o.emea-sp.cisco.com",
+              "template": "TIMESTAMP_ISO\tack=no\talert=no\tcause=interface-physical-down\tchangeSet=operSt:down, operStQual:sfpAbsent(connected)\tcode=F1394\tcreated=TIMESTAMP_ISO\tdelegated=no\tdescr=Transceiver absent on interface eth1/49 on node __LEAF__ in pod 1\tdn=topology/pod-1/node-__LEAF_ID__/sys/phys-[eth1/49]/fault-F1394\tdomain=access\thighestSeverity=warning\tlastTransition=TIMESTAMP_ISO\tlc=raised\toccur=1\torigSeverity=warning\tprevSeverity=warning\trule=ethpm-if-sfp-absent\tseverity=warning\tsubject=sfp-absent\ttype=equipment\tapic_host=apic11o.emea-sp.cisco.com\tactual_host=apic11o.emea-sp.cisco.com\tcomponent=faultInst"
+            }
+          ]
+        },
+        {
+          "phase": 2,
+          "name": "CRC Errors Accumulate",
+          "delay_seconds": 20,
+          "description": "N9K interface shows rapidly increasing CRC and input errors. Interface begins to flap.",
+          "events": [
+            {
+              "id": "xcvr-n9k-errors",
+              "sourcetype": "cisco:dc:nexus9k",
+              "source": "cisco_nexus_9k://nxinterface",
+              "host_override": "__ESWI__",
+              "template": "{\"timestamp\": \"TIMESTAMP_ISO\", \"component\": \"nxinterface\", \"device\": \"10.0.0.__IP__:443\", \"Row_info\": {\"interface\": \"Ethernet1/49\", \"state\": \"up\", \"state_rsn_desc\": \"none\", \"admin_state\": \"up\", \"eth_speed\": \"100G\", \"eth_link_flapped\": \"00:01:12\", \"eth_inpkts\": \"36454\", \"eth_inbytes\": \"30018963\", \"eth_outpkts\": \"29677\", \"eth_outbytes\": \"36344117\", \"eth_inerr\": \"24891\", \"eth_outerr\": \"1782\", \"eth_crc\": \"18472\", \"eth_runts\": \"342\", \"eth_giants\": \"0\", \"eth_indiscard\": \"892\", \"eth_outdiscard\": \"0\"}}"
+            },
+            {
+              "id": "xcvr-ios-flap",
+              "sourcetype": "cisco:ios",
+              "source": "cisco:ios",
+              "host_override": "__ESWI__",
+              "template": "TIMESTAMP_ISO TIMESTAMP_SYSLOG __ESWI__ 46680: TIMESTAMP_SYSLOG CET: %ETHPORT-5-IF_DOWN_LINK_FAILURE: Interface Ethernet1/49 is down (Link failure)"
+            },
+            {
+              "id": "xcvr-aci-health-dip",
+              "sourcetype": "cisco:dc:aci:health",
+              "source": "cisco_nexus_aci://health_fabricHealthTotal",
+              "host_override": "apic11o.emea-sp.cisco.com",
+              "template": "chng=-8\tcur=82\tdn=topology/health\tlcOwn=local\tmaxSev=warning\tmodTs=TIMESTAMP_ISO\tprev=90\ttwScore=0\tupdTs=TIMESTAMP_ISO\tapic_host=apic11o.emea-sp.cisco.com\tactual_host=apic11o.emea-sp.cisco.com\tcomponent=fabricHealthTotal"
+            }
+          ]
+        },
+        {
+          "phase": 3,
+          "name": "Interface Down — TE Detects Latency",
+          "delay_seconds": 45,
+          "description": "Interface goes fully down. ThousandEyes detects path latency increase as traffic reroutes via remaining paths.",
+          "events": [
+            {
+              "id": "xcvr-n9k-down",
+              "sourcetype": "cisco:dc:nexus9k",
+              "source": "cisco_nexus_9k://nxinterface",
+              "host_override": "__ESWI__",
+              "template": "{\"timestamp\": \"TIMESTAMP_ISO\", \"component\": \"nxinterface\", \"device\": \"10.0.0.__IP__:443\", \"Row_info\": {\"interface\": \"Ethernet1/49\", \"state\": \"down\", \"state_rsn_desc\": \"XCVR not inserted\", \"admin_state\": \"up\", \"eth_speed\": \"100G\", \"eth_link_flapped\": \"00:00:03\", \"eth_inerr\": \"38291\", \"eth_crc\": \"28412\"}}"
+            },
+            {
+              "id": "xcvr-te-alert",
+              "sourcetype": "cisco:thousandeyes:alerts",
+              "source": "thousandeyes://http_tests",
+              "host_override": "thousandeyes-hec",
+              "template": "TIMESTAMP_ISO {\"alert\":{\"id\":\"100__SN__05\",\"severity\":\"MINOR\",\"test\":{\"id\":100__LEAF_ID__,\"name\":\"ERP Application - HTTP Test\",\"type\":\"http-server\"},\"rule\":{\"id\":5001,\"name\":\"HTTP Response Time >= 100ms\",\"expression\":\"Response time >= 100 ms\"},\"triggered\":1745539200,\"cleared\":null,\"targets\":[{\"agentId\":500__SN__,\"agentName\":\"__TE__\",\"location\":\"__SITE__, __COUNTRY__\"}]},\"testId\":100__LEAF_ID__,\"testName\":\"ERP Application - HTTP Test\",\"alert_type\":\"HTTP_SERVER\",\"alertState\":false,\"severity\":\"MINOR\",\"date\":\"TIMESTAMP_ISO\",\"site\":\"__SITE__\",\"metricsAtStart\":{\"responseTime\":185,\"packetLoss\":0.5}}"
+            }
+          ]
+        }
+      ]
+    },
+    "ucs_blade_failure": {
+      "_description": "UCS blade hardware failure. Blade goes to failed state, triggers service profile migration, and causes application-layer impact on the hosted ERP node.",
+      "mutex_group": null,
+      "phases": [
+        {
+          "phase": 1,
+          "name": "Blade Hardware Failure",
+          "delay_seconds": 0,
+          "description": "UCS blade operState transitions to failed. Critical faults raised on blade board and memory.",
+          "events": [
+            {
+              "id": "blade-fault-critical",
+              "sourcetype": "cisco:ucs",
+              "source": "cisco:ucs:faultInst",
+              "host_override": "__CHASSIS__",
+              "template": "ack=\"no\",alert=\"yes\",cause=\"equipment-inoperable\",code=\"F0188\",created=\"TIMESTAMP_ISO\",delegated=\"no\",descr=\"Blade __BLADE__ in chassis __CHASSIS__ has failed — board controller unresponsive\",dn=\"sys/chassis-1/blade-__SN__/board/fault-F0188\",domain=\"equipment\",highestSeverity=\"critical\",lastTransition=\"TIMESTAMP_ISO\",lc=\"raised\",occur=\"1\",origSeverity=\"critical\",prevSeverity=\"critical\",rule=\"blade-board-inoperable\",severity=\"critical\",subject=\"equipment-inoperable\",type=\"equipment\",ucs_host=\"__CHASSIS__\",site=\"__SITE__\",name=\"__CHASSIS__\",address=\"10.14.22.1\""
+            },
+            {
+              "id": "blade-state-failed",
+              "sourcetype": "cisco:ucs",
+              "source": "cisco:ucs:computeBlade",
+              "host_override": "__CHASSIS__",
+              "template": "dn=\"sys/chassis-1/blade-__SN__\",operState=\"failed\",operPower=\"on\",thermalStatus=\"upper-non-critical\",loadAvg=\"0.00\",totalMemory=\"131072\",availableMemory=\"0\",numOfCpus=\"2\",numOfCores=\"24\",faultCount=\"3\",serviceProfile=\"__sc__-erp-sp-0__SN__\",ucs_host=\"__CHASSIS__\",site=\"__SITE__\",name=\"__CHASSIS__\",address=\"10.14.22.1\""
+            }
+          ]
+        },
+        {
+          "phase": 2,
+          "name": "Service Profile Migration",
+          "delay_seconds": 20,
+          "description": "UCS manager triggers service profile migration to a spare blade. Migration begins.",
+          "events": [
+            {
+              "id": "blade-migration",
+              "sourcetype": "cisco:ucs",
+              "source": "cisco:ucs:lsServer",
+              "host_override": "__CHASSIS__",
+              "template": "eventType=\"SERVICE_PROFILE_MIGRATION\",migrationId=\"MIG-__SC__-BLADE-__SN__\",dn=\"sys/chassis-1/blade-__SN__\",bladeId=\"__BLADE__\",chassisId=\"__CHASSIS__\",serviceProfile=\"__sc__-erp-sp-0__SN__\",fromFi=\"FI-A\",toFi=\"FI-B\",vnic=\"eth0\",uplinkPort=\"Ethernet1/__SN__\",connectedSwitch=\"__ESWI__\",status=\"in-progress\",linkFlapDetected=\"false\",triggeredBy=\"blade-hardware-failure\",descr=\"Service profile migration initiated due to blade hardware failure on __BLADE__\",ucs_host=\"__CHASSIS__\",site=\"__SITE__\",name=\"__CHASSIS__\",address=\"10.14.22.1\""
+            }
+          ]
+        },
+        {
+          "phase": 3,
+          "name": "Application Impact & XDR Alert",
+          "delay_seconds": 45,
+          "description": "AppDynamics detects node offline. XDR endpoint goes unhealthy. Migration completes.",
+          "events": [
+            {
+              "id": "blade-appd-node-error",
+              "sourcetype": "appdynamics_events",
+              "source": "appdynamics_events",
+              "host_override": "appd-collector",
+              "template": "TIMESTAMP_ISO {\"affectedEntityDefinition\": {\"entityType\": \"APPLICATION_COMPONENT_NODE\", \"name\": \"__ERP__\"}, \"application_name\": \"SAP_ERP_EMEA\", \"applicationId\": 101, \"controller_url\": \"https://cisco-emea.saas.appdynamics.com\", \"eventType\": \"POLICY_OPEN_CRITICAL\", \"healthRuleDescription\": \"Node availability check failed\", \"healthRuleId\": 2005, \"healthRuleName\": \"Node Health - Availability\", \"healthRuleType\": \"NODE_HEALTH\", \"node_name\": \"__ERP__\", \"severity\": \"CRITICAL\", \"summary\": \"Node __ERP__ is unreachable — UCS blade __BLADE__ hardware failure detected. Service profile migration in progress.\", \"tier_name\": \"ERP-Web\", \"timestamp\": \"TIMESTAMP_ISO\"}"
+            },
+            {
+              "id": "blade-xdr-endpoint-unhealthy",
+              "sourcetype": "cisco:xdr:endpoints",
+              "source": "cisco:xdr:endpoints",
+              "host_override": "xdr-collector",
+              "template": "TIMESTAMP_ISO {\"timestamp\":\"TIMESTAMP_ISO\",\"endpointIp\":\"__ERP_IP__\",\"endpointHost\":\"__ERP__\",\"site\":\"__SITE__\",\"healthScore\":15,\"threatScore\":0,\"isolationStatus\":\"not_isolated\",\"connectorStatus\":\"inactive\",\"os\":\"Windows_Server_2022\",\"alertActive\":true}"
+            },
+            {
+              "id": "blade-migration-complete",
+              "sourcetype": "cisco:ucs",
+              "source": "cisco:ucs:lsServer",
+              "host_override": "__CHASSIS__",
+              "template": "eventType=\"SERVICE_PROFILE_MIGRATION\",migrationId=\"MIG-__SC__-BLADE-__SN__\",dn=\"sys/chassis-1/blade-__SN__\",bladeId=\"__BLADE__\",chassisId=\"__CHASSIS__\",serviceProfile=\"__sc__-erp-sp-0__SN__\",fromFi=\"FI-A\",toFi=\"FI-B\",vnic=\"eth0\",uplinkPort=\"Ethernet1/__SN__\",connectedSwitch=\"__ESWI__\",status=\"completed\",linkFlapDetected=\"false\",triggeredBy=\"blade-hardware-failure\",descr=\"Service profile migration completed — __BLADE__ workloads relocated to spare blade\",ucs_host=\"__CHASSIS__\",site=\"__SITE__\",name=\"__CHASSIS__\",address=\"10.14.22.1\""
+            }
+          ]
+        }
+      ]
+    },
+    "bgp_flap": {
+      "_description": "BGP peer flap on the site's core router. OSPF adjacency drops, ThousandEyes detects reachability degradation. No compute or security impact — purely routing.",
+      "mutex_group": null,
+      "phases": [
+        {
+          "phase": 1,
+          "name": "BGP Adjacency Down",
+          "delay_seconds": 0,
+          "description": "Core router loses BGP peer. OSPF adjacency drops. IOS syslog shows ADJCHANGE messages.",
+          "events": [
+            {
+              "id": "bgp-adjchange-down",
+              "sourcetype": "cisco:ios",
+              "source": "cisco:ios",
+              "host_override": "__RTR__",
+              "template": "TIMESTAMP_ISO TIMESTAMP_SYSLOG __RTR__ 12500: TIMESTAMP_SYSLOG CET: %BGP-5-ADJCHANGE: neighbor 10.0.0.1 vpn vrf ERP_EMEA Down BGP Notification sent"
+            },
+            {
+              "id": "bgp-ospf-down",
+              "sourcetype": "cisco:ios",
+              "source": "cisco:ios",
+              "host_override": "__RTR__",
+              "template": "TIMESTAMP_ISO TIMESTAMP_SYSLOG __RTR__ 12501: TIMESTAMP_SYSLOG CET: %OSPF-5-ADJCHG: Process 1, Nbr 10.0.0.1 on Ethernet1/0/1 from FULL to DOWN, Neighbor Down: Dead timer expired"
+            }
+          ]
+        },
+        {
+          "phase": 2,
+          "name": "TE BGP Reachability Drop",
+          "delay_seconds": 15,
+          "description": "ThousandEyes BGP monitors detect reduced reachability for the ERP prefix.",
+          "events": [
+            {
+              "id": "bgp-te-metric-degraded",
+              "sourcetype": "cisco:thousandeyes:metric",
+              "source": "thousandeyes://bgp",
+              "host_override": "thousandeyes-hec",
+              "template": "TIMESTAMP_ISO {\"prefix\":\"185.56.128.0/22\",\"reachabilityPct\":67.0,\"pathChanges\":8,\"status\":\"degraded\",\"monitorCount\":12,\"monitorsReachable\":8,\"summary\":\"BGP prefix reachability degraded — 4 monitors reporting prefix unreachable via __SITE__ path\",\"thousandeyes\":{\"test\":{\"id\":100220,\"name\":\"ERP Prefix BGP Reachability\"}},\"site\":\"__SITE__\"}"
+            }
+          ]
+        },
+        {
+          "phase": 3,
+          "name": "TE HTTP Alert — Latency Spike",
+          "delay_seconds": 30,
+          "description": "ThousandEyes HTTP test shows elevated latency due to routing convergence on alternate path.",
+          "events": [
+            {
+              "id": "bgp-te-alert",
+              "sourcetype": "cisco:thousandeyes:alerts",
+              "source": "thousandeyes://http_tests",
+              "host_override": "thousandeyes-hec",
+              "template": "TIMESTAMP_ISO {\"alert\":{\"id\":\"100__SN__08\",\"severity\":\"MINOR\",\"test\":{\"id\":100__LEAF_ID__,\"name\":\"ERP Application - HTTP Test\",\"type\":\"http-server\"},\"rule\":{\"id\":5001,\"name\":\"HTTP Response Time >= 100ms\",\"expression\":\"Response time >= 100 ms\"},\"triggered\":1745539200,\"cleared\":null,\"targets\":[{\"agentId\":500__SN__,\"agentName\":\"__TE__\",\"location\":\"__SITE__, __COUNTRY__\"}]},\"testId\":100__LEAF_ID__,\"testName\":\"ERP Application - HTTP Test\",\"alert_type\":\"HTTP_SERVER\",\"alertState\":false,\"severity\":\"MINOR\",\"date\":\"TIMESTAMP_ISO\",\"site\":\"__SITE__\",\"metricsAtStart\":{\"responseTime\":245,\"packetLoss\":0.8}}"
+            },
+            {
+              "id": "bgp-appd-latency-up",
+              "sourcetype": "appdynamics_status",
+              "source": "appdynamics_status",
+              "host_override": "appd-collector",
+              "template": "TIMESTAMP_ISO {\"application_id\": 101, \"application_name\": \"SAP_ERP_EMEA\", \"averageResponseTime\": 380, \"business_transaction_id\": 5001, \"business_transaction_name\": \"SAP_ERP_SubmitPurchaseOrder\", \"callsPerMinute\": 95, \"controller_url\": \"https://cisco-emea.saas.appdynamics.com\", \"errorPercent\": 8, \"name\": \"SAP_ERP_SubmitPurchaseOrder\", \"slaStatus\": \"WARNING\", \"slaThresholdMs\": 500, \"timestamp\": \"TIMESTAMP_ISO\"}"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

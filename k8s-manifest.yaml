@@ -1,0 +1,81 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dc-fabric-scenario
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: dc-scenario-hec
+  namespace: dc-fabric-scenario
+type: Opaque
+stringData:
+  HEC_URL: "https://your-splunk:8088/services/collector"
+  HEC_TOKEN: "your-hec-token-here"
+  HEC_INDEX: "main"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dc-scenario-controller
+  namespace: dc-fabric-scenario
+  labels:
+    app: dc-scenario-controller
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dc-scenario-controller
+  template:
+    metadata:
+      labels:
+        app: dc-scenario-controller
+    spec:
+      containers:
+        - name: scenario-controller
+          image: dc-scenario-controller:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: dc-scenario-hec
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dc-scenario-controller
+  namespace: dc-fabric-scenario
+spec:
+  selector:
+    app: dc-scenario-controller
+  ports:
+    - port: 8080
+      targetPort: 8080
+  type: ClusterIP
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dc-scenario-controller
+  namespace: dc-fabric-scenario
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  rules:
+    - host: dc-scenario.emea.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: dc-scenario-controller
+                port:
+                  number: 8080

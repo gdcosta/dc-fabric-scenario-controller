@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DC Fabric — Scenario Controller</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #080a0f;
+    --surface: #0f1218;
+    --surface-hover: #161b24;
+    --border: #1e2530;
+    --text: #dfe2e8;
+    --text-dim: #5a6270;
+    --accent: #00bceb;
+    --accent-dim: rgba(0, 188, 235, 0.10);
+    --green: #00c853;
+    --green-dim: rgba(0, 200, 83, 0.10);
+    --red: #ff5252;
+    --red-dim: rgba(255, 82, 82, 0.10);
+    --amber: #ffc107;
+    --amber-dim: rgba(255, 193, 7, 0.10);
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'DM Sans', system-ui, sans-serif;
+    --radius: 10px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Header ── */
+  .header {
+    padding: 20px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .logo {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), #049fd9);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px; color: var(--bg);
+    font-family: var(--mono);
+  }
+  .header-title { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+  .header-subtitle { font-size: 12px; color: var(--text-dim); font-family: var(--mono); letter-spacing: 0.04em; }
+
+  /* ── Main Layout ── */
+  .main { max-width: 900px; margin: 0 auto; padding: 28px 20px 60px; }
+
+  /* ── Section ── */
+  .section { margin-bottom: 20px; }
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius) var(--radius) 0 0;
+    cursor: pointer; user-select: none; transition: background 0.15s;
+  }
+  .section-header:hover { background: var(--surface-hover); }
+  .section-header.collapsed { border-radius: var(--radius); }
+  .section-label {
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .section-chevron {
+    font-size: 14px; color: var(--text-dim);
+    transition: transform 0.2s;
+  }
+  .section-header.collapsed .section-chevron { transform: rotate(-90deg); }
+  .section-body {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 var(--radius) var(--radius);
+    padding: 18px; overflow: hidden;
+    transition: max-height 0.3s, padding 0.3s;
+  }
+  .section-body.hidden { max-height: 0; padding: 0 18px; border: none; }
+
+  /* ── Config Form ── */
+  .form-row { margin-bottom: 14px; }
+  .form-row:last-child { margin-bottom: 0; }
+  .form-label {
+    display: block; font-size: 11px; font-weight: 600;
+    color: var(--text-dim); margin-bottom: 5px;
+    font-family: var(--mono); letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  .form-input {
+    width: 100%; padding: 9px 12px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 6px; color: var(--text);
+    font-family: var(--mono); font-size: 13px; outline: none;
+    transition: border 0.15s;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .form-row-inline { display: flex; gap: 12px; align-items: flex-end; }
+  .form-row-inline .form-row { flex: 1; margin-bottom: 0; }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border: 1px solid var(--border);
+    border-radius: 6px; font-size: 12px; font-weight: 600;
+    font-family: var(--sans); cursor: pointer; transition: all 0.15s;
+    background: var(--surface-hover); color: var(--text);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .btn-primary:hover { opacity: 0.9; color: var(--bg); }
+  .btn-danger { border-color: var(--red); color: var(--red); }
+  .btn-danger:hover { background: var(--red-dim); }
+  .btn-sm { padding: 5px 10px; font-size: 11px; }
+
+  /* ── Status Bar ── */
+  .status-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px;
+  }
+  .stat-label {
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text-dim); margin-bottom: 6px;
+  }
+  .stat-value { font-size: 22px; font-weight: 700; font-family: var(--mono); }
+  .stat-sub { font-size: 11px; color: var(--text-dim); font-family: var(--mono); margin-top: 2px; }
+  .mode-idle { color: var(--text-dim); }
+  .mode-healthy { color: var(--green); }
+  .mode-fault { color: var(--red); }
+
+  /* ── Master Toggle ── */
+  .master-control {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 20px; margin-bottom: 20px;
+  }
+  .master-left { display: flex; align-items: center; gap: 14px; }
+  .master-indicator {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--text-dim); transition: background 0.3s, box-shadow 0.3s;
+  }
+  .master-indicator.active {
+    background: var(--green);
+    box-shadow: 0 0 12px rgba(0, 200, 83, 0.5);
+  }
+  .master-label { font-weight: 600; font-size: 14px; }
+  .master-desc { font-size: 12px; color: var(--text-dim); }
+
+  /* ── Toggle Switch ── */
+  .toggle { position: relative; width: 44px; height: 24px; cursor: pointer; }
+  .toggle input { display: none; }
+  .toggle-track {
+    position: absolute; inset: 0;
+    background: var(--border); border-radius: 12px; transition: background 0.2s;
+  }
+  .toggle input:checked + .toggle-track { background: var(--accent); }
+  .toggle-thumb {
+    position: absolute; top: 2px; left: 2px;
+    width: 20px; height: 20px; background: white;
+    border-radius: 50%; transition: transform 0.2s; pointer-events: none;
+  }
+  .toggle input:checked ~ .toggle-thumb { transform: translateX(20px); }
+  .toggle-fault input:checked + .toggle-track { background: var(--red); }
+  .toggle-sm { width: 36px; height: 20px; }
+  .toggle-sm .toggle-thumb { width: 16px; height: 16px; }
+  .toggle-sm input:checked ~ .toggle-thumb { transform: translateX(16px); }
+
+  /* ── Site Cards ── */
+  .site-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); margin-bottom: 14px; overflow: hidden;
+    transition: border-color 0.3s;
+  }
+  .site-card.has-fault { border-color: var(--red); }
+  .site-card.disabled { opacity: 0.5; }
+  .site-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px; cursor: pointer; user-select: none;
+    transition: background 0.15s;
+  }
+  .site-header:hover { background: var(--surface-hover); }
+  .site-info { display: flex; align-items: center; gap: 12px; flex: 1; }
+  .site-code {
+    font-family: var(--mono); font-weight: 700; font-size: 14px;
+    color: var(--accent); min-width: 50px;
+  }
+  .site-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .site-region {
+    font-size: 11px; color: var(--text-dim); font-family: var(--mono);
+  }
+  .site-badges { display: flex; align-items: center; gap: 8px; }
+  .site-fault-count {
+    font-size: 9px; font-weight: 700; font-family: var(--mono);
+    letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 2px 6px; border-radius: 4px;
+  }
+  .site-fault-count.active { background: var(--red-dim); color: var(--red); }
+  .site-fault-count.ok { background: var(--green-dim); color: var(--green); }
+  .site-chevron {
+    font-size: 12px; color: var(--text-dim); transition: transform 0.2s;
+    margin-left: 10px;
+  }
+  .site-header.collapsed .site-chevron { transform: rotate(-90deg); }
+  .site-body {
+    border-top: 1px solid var(--border); padding: 14px 18px;
+    overflow: hidden; transition: max-height 0.3s, padding 0.3s;
+  }
+  .site-body.hidden { max-height: 0; padding: 0 18px; border-top: none; }
+
+  /* ── Fault Cards ── */
+  .fault-card {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; margin-bottom: 10px; overflow: hidden;
+    transition: border-color 0.3s;
+  }
+  .fault-card:last-child { margin-bottom: 0; }
+  .fault-card.active { border-color: var(--red); }
+  .fault-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px;
+  }
+  .fault-info { flex: 1; }
+  .fault-name {
+    font-weight: 700; font-size: 13px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .fault-badge {
+    font-size: 9px; font-weight: 700; font-family: var(--mono);
+    letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 2px 6px; border-radius: 4px;
+  }
+  .fault-badge.active { background: var(--red-dim); color: var(--red); }
+  .fault-badge.ready { background: var(--green-dim); color: var(--green); }
+  .fault-badge.blocked { background: var(--amber-dim); color: var(--amber); }
+  .fault-desc {
+    font-size: 11px; color: var(--text-dim);
+    margin-top: 3px; line-height: 1.5;
+  }
+
+  /* ── Phases ── */
+  .phases {
+    border-top: 1px solid var(--border);
+    padding: 10px 16px; display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .phase-chip {
+    display: flex; align-items: center; gap: 5px;
+    padding: 4px 8px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 5px;
+    font-size: 10px; font-family: var(--mono);
+    color: var(--text-dim); transition: all 0.3s;
+  }
+  .phase-chip.fired {
+    border-color: var(--red); color: var(--red); background: var(--red-dim);
+  }
+  .phase-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--text-dim); transition: background 0.3s;
+  }
+  .phase-chip.fired .phase-dot {
+    background: var(--red);
+    box-shadow: 0 0 6px rgba(255, 82, 82, 0.5);
+  }
+
+  /* ── Feedback ── */
+  .toast {
+    position: fixed; bottom: 20px; right: 20px;
+    padding: 10px 16px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 8px;
+    font-size: 12px; font-family: var(--mono);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    opacity: 0; transform: translateY(10px);
+    transition: all 0.3s; z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.success { border-color: var(--green); color: var(--green); }
+  .toast.error { border-color: var(--red); color: var(--red); }
+
+  @media (max-width: 640px) {
+    .status-bar { grid-template-columns: repeat(2, 1fr); }
+    .form-row-inline { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo">DC</div>
+    <div>
+      <div class="header-title">Cisco DC Fabric</div>
+      <div class="header-subtitle">SCENARIO CONTROLLER · ERP ANALYSIS</div>
+    </div>
+  </div>
+  <div style="font-size:11px;color:var(--text-dim);font-family:var(--mono)" id="clock"></div>
+</div>
+
+<div class="main">
+
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <div class="stat-card">
+      <div class="stat-label">Mode</div>
+      <div class="stat-value mode-idle" id="stat-mode">IDLE</div>
+      <div class="stat-sub" id="stat-sites-sub"></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Events Sent</div>
+      <div class="stat-value" id="stat-events" style="color:var(--accent)">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Errors</div>
+      <div class="stat-value" id="stat-errors" style="color:var(--text-dim)">0</div>
+      <div class="stat-sub" id="stat-last-error"></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Last Event</div>
+      <div class="stat-value" style="font-size:13px;color:var(--text-dim)" id="stat-last-time">—</div>
+    </div>
+  </div>
+
+  <!-- Master Control -->
+  <div class="master-control">
+    <div class="master-left">
+      <div class="master-indicator" id="master-indicator"></div>
+      <div>
+        <div class="master-label">Event Engine</div>
+        <div class="master-desc" id="master-desc">Stopped — configure HEC and press Start</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-primary" id="btn-start" onclick="startSending()">▶ Start</button>
+      <button class="btn btn-danger" id="btn-stop" onclick="stopSending()" style="display:none">■ Stop</button>
+    </div>
+  </div>
+
+  <!-- HEC Config -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-label">HEC Configuration</span>
+      <span class="section-chevron">▼</span>
+    </div>
+    <div class="section-body">
+      <div class="form-row">
+        <label class="form-label">HEC Endpoint URL</label>
+        <input class="form-input" id="cfg-url" type="text"
+               placeholder="https://your-splunk:8088/services/collector">
+      </div>
+      <div class="form-row-inline">
+        <div class="form-row">
+          <label class="form-label">HEC Token</label>
+          <input class="form-input" id="cfg-token" type="password"
+                 placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+        </div>
+        <div class="form-row">
+          <label class="form-label">Index</label>
+          <input class="form-input" id="cfg-index" type="text" value="main">
+        </div>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:8px;align-items:center">
+        <button class="btn btn-primary" onclick="saveConfig()">Save</button>
+        <button class="btn" onclick="testHec()">Test Connection</button>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+          <span style="font-size:11px;font-weight:600;color:var(--text-dim);font-family:var(--mono);letter-spacing:0.04em;text-transform:uppercase">App Logs → Splunk</span>
+          <label class="toggle toggle-sm">
+            <input type="checkbox" id="cfg-hec-logging" onchange="toggleHecLogging()">
+            <div class="toggle-track"></div>
+            <div class="toggle-thumb"></div>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fleet -->
+  <div id="fleet-container">
+    <div style="color:var(--text-dim);font-size:13px;padding:20px">Loading fabric sites...</div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── Clock ──
+  function updateClock() {
+    document.getElementById('clock').textContent =
+      new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // ── Toast ──
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast show ${type}`;
+    setTimeout(() => t.className = 'toast', 3000);
+  }
+
+  // ── Section Toggle ──
+  function toggleSection(header) {
+    const body = header.nextElementSibling;
+    header.classList.toggle('collapsed');
+    body.classList.toggle('hidden');
+  }
+
+  // ── API helpers ──
+  async function api(path, method = 'GET', body = null) {
+    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    const resp = await fetch(`/api/${path}`, opts);
+    return resp.json();
+  }
+
+  // ── Config ──
+  async function loadConfig() {
+    const cfg = await api('config');
+    if (cfg.hec_url) document.getElementById('cfg-url').value = cfg.hec_url;
+    if (cfg.hec_index) document.getElementById('cfg-index').value = cfg.hec_index;
+    document.getElementById('cfg-hec-logging').checked = cfg.hec_logging_enabled || false;
+  }
+
+  async function saveConfig() {
+    const url = document.getElementById('cfg-url').value.trim();
+    const token = document.getElementById('cfg-token').value.trim();
+    const idx = document.getElementById('cfg-index').value.trim() || 'main';
+    const hecLogging = document.getElementById('cfg-hec-logging').checked;
+    if (!url || !token) { showToast('URL and Token are required', 'error'); return; }
+    const result = await api('config', 'POST', {
+      hec_url: url, hec_token: token, hec_index: idx,
+      hec_verify_ssl: false, hec_logging_enabled: hecLogging,
+    });
+    showToast(result.message || 'Config saved');
+  }
+
+  async function toggleHecLogging() {
+    const result = await api('hec-logging', 'POST');
+    if (result.status === 'ok') {
+      document.getElementById('cfg-hec-logging').checked = result.hec_logging_enabled;
+      showToast(result.hec_logging_enabled ? 'App logs → Splunk enabled' : 'App logs → Splunk disabled');
+    }
+  }
+
+  async function testHec() {
+    showToast('Testing HEC connection...', 'success');
+    const result = await api('test-hec', 'POST');
+    showToast(result.message, result.status === 'ok' ? 'success' : 'error');
+  }
+
+  // ── Start / Stop ──
+  async function startSending() {
+    const result = await api('start', 'POST');
+    if (result.status === 'ok') {
+      showToast('Event engine started — sending fabric telemetry');
+      document.getElementById('btn-start').style.display = 'none';
+      document.getElementById('btn-stop').style.display = '';
+    } else {
+      showToast(result.detail || 'Failed to start', 'error');
+    }
+  }
+
+  async function stopSending() {
+    const result = await api('stop', 'POST');
+    if (result.status === 'ok') {
+      showToast('Event engine stopped — all faults reset');
+      document.getElementById('btn-start').style.display = '';
+      document.getElementById('btn-stop').style.display = 'none';
+    }
+    refreshFleet();
+  }
+
+  // ── Display Name Formatting ──
+  function faultDisplayName(name) {
+    const acronyms = ['vpc', 'erp', 'bgp', 'ucs', 'aci', 'te', 'xdr', 'nd', 'n9k'];
+    return name.replace(/_/g, ' ')
+      .replace(/\b\w/g, c => c.toUpperCase())
+      .replace(/\b\w+\b/g, word => acronyms.includes(word.toLowerCase()) ? word.toUpperCase() : word);
+  }
+
+  // ── Site Enable/Disable ──
+  async function toggleSite(siteNum, enable) {
+    const action = enable ? 'enable' : 'disable';
+    const result = await api(`sites/${siteNum}/${action}`, 'POST');
+    if (result.status === 'ok') {
+      showToast(enable
+        ? `Site enabled`
+        : `Site disabled — faults reset`);
+      refreshFleet();
+    }
+  }
+
+  // ── Fault Toggles ──
+  async function toggleFault(siteNum, name, activate) {
+    const action = activate ? 'activate' : 'deactivate';
+    const result = await api(`faults/${siteNum}/${name}/${action}`, 'POST');
+    if (result.status === 'ok') {
+      showToast(activate
+        ? `🔴 FAULT INJECTED: ${faultDisplayName(name)}`
+        : `✅ Fault cleared: ${faultDisplayName(name)}`,
+        activate ? 'error' : 'success');
+      refreshFleet();
+      if (activate) startPhasePoll(siteNum);
+    } else {
+      showToast(result.detail || 'Failed', 'error');
+      refreshFleet();
+    }
+  }
+
+  let phasePollTimer = null;
+  function startPhasePoll(siteNum) {
+    if (phasePollTimer) clearInterval(phasePollTimer);
+    let elapsed = 0;
+    phasePollTimer = setInterval(async () => {
+      elapsed += 1;
+      await refreshFaults(siteNum);
+      if (elapsed > 150) {
+        clearInterval(phasePollTimer);
+        phasePollTimer = null;
+      }
+    }, 1000);
+  }
+
+  // ── Toggle Site Section ──
+  function toggleSiteSection(header) {
+    const body = header.nextElementSibling;
+    header.classList.toggle('collapsed');
+    body.classList.toggle('hidden');
+  }
+
+  // ── Fleet Rendering ──
+  let sitesCache = [];
+  let faultsCache = {};
+
+  async function refreshFleet() {
+    const [sites, faults] = await Promise.all([api('sites'), api('faults')]);
+    sitesCache = sites;
+    faultsCache = faults;
+    renderFleet();
+  }
+
+  async function refreshFaults(siteNum) {
+    const faults = await api(`faults/${siteNum}`);
+    faultsCache[siteNum] = faults;
+    updateSiteCard(siteNum);
+  }
+
+  function renderFleet() {
+    const container = document.getElementById('fleet-container');
+
+    container.innerHTML = sitesCache.map(site => {
+      const faults = faultsCache[site.number] || [];
+      const hasFault = site.active_faults > 0;
+      const disabled = !site.enabled;
+
+      return `
+        <div class="site-card ${hasFault ? 'has-fault' : ''} ${disabled ? 'disabled' : ''}"
+             id="site-${site.number}">
+          <div class="site-header ${hasFault ? '' : 'collapsed'}"
+               onclick="toggleSiteSection(this)">
+            <div class="site-info">
+              <span class="site-code">${site.code}</span>
+              <span class="site-name">${site.name}</span>
+              <span class="site-region">${site.country} · ${site.region}</span>
+            </div>
+            <div class="site-badges">
+              <span class="site-fault-count ${hasFault ? 'active' : 'ok'}">
+                ${hasFault ? site.active_faults + ' FAULT' + (site.active_faults > 1 ? 'S' : '') : 'HEALTHY'}
+              </span>
+              <label class="toggle toggle-sm" onclick="event.stopPropagation()">
+                <input type="checkbox" ${site.enabled ? 'checked' : ''}
+                       onchange="toggleSite(${site.number}, this.checked)">
+                <div class="toggle-track"></div>
+                <div class="toggle-thumb"></div>
+              </label>
+              <span class="site-chevron">▼</span>
+            </div>
+          </div>
+          <div class="site-body ${hasFault ? '' : 'hidden'}" id="site-body-${site.number}">
+            ${renderFaultCards(site.number, faults)}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderFaultCards(siteNum, faults) {
+    if (!faults.length) return '<div style="color:var(--text-dim);font-size:12px">No fault scenarios</div>';
+
+    return faults.map(f => `
+      <div class="fault-card ${f.active ? 'active' : ''}" id="fault-${siteNum}-${f.name}">
+        <div class="fault-header">
+          <div class="fault-info">
+            <div class="fault-name">
+              ${faultDisplayName(f.name)}
+              <span class="fault-badge ${f.active ? 'active' : 'ready'}">
+                ${f.active ? 'ACTIVE' : 'READY'}
+              </span>
+            </div>
+            <div class="fault-desc">${f.description}</div>
+          </div>
+          <label class="toggle toggle-fault" onclick="event.stopPropagation()">
+            <input type="checkbox" ${f.active ? 'checked' : ''}
+                   onchange="toggleFault(${siteNum}, '${f.name}', this.checked)">
+            <div class="toggle-track"></div>
+            <div class="toggle-thumb"></div>
+          </label>
+        </div>
+        <div class="phases">
+          ${f.phases.map(p => `
+            <div class="phase-chip ${p.fired ? 'fired' : ''}">
+              <div class="phase-dot"></div>
+              P${p.phase}: ${p.name} (+${p.delay_seconds}s · ${p.event_count}ev)
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function updateSiteCard(siteNum) {
+    const faults = faultsCache[siteNum] || [];
+    const bodyEl = document.getElementById(`site-body-${siteNum}`);
+    if (bodyEl) {
+      bodyEl.innerHTML = renderFaultCards(siteNum, faults);
+    }
+
+    const card = document.getElementById(`site-${siteNum}`);
+    if (card) {
+      const activeFaults = faults.filter(f => f.active).length;
+      card.classList.toggle('has-fault', activeFaults > 0);
+      const badge = card.querySelector('.site-fault-count');
+      if (badge) {
+        badge.className = `site-fault-count ${activeFaults > 0 ? 'active' : 'ok'}`;
+        badge.textContent = activeFaults > 0
+          ? activeFaults + ' FAULT' + (activeFaults > 1 ? 'S' : '')
+          : 'HEALTHY';
+      }
+    }
+  }
+
+  // ── Status Polling ──
+  async function pollStatus() {
+    try {
+      const s = await api('status');
+
+      const modeEl = document.getElementById('stat-mode');
+      modeEl.textContent = s.mode.toUpperCase();
+      modeEl.className = `stat-value mode-${s.mode}`;
+
+      document.getElementById('stat-sites-sub').textContent =
+        `${s.sites_enabled}/${s.sites_total} sites`;
+
+      document.getElementById('stat-events').textContent =
+        s.events_sent.toLocaleString();
+
+      const errEl = document.getElementById('stat-errors');
+      errEl.textContent = s.errors;
+      errEl.style.color = s.errors > 0 ? 'var(--red)' : 'var(--text-dim)';
+      document.getElementById('stat-last-error').textContent =
+        s.last_error ? s.last_error.slice(0, 50) : '';
+
+      document.getElementById('stat-last-time').textContent =
+        s.last_event_time ? s.last_event_time.replace('T', ' ').slice(11, 19) : '—';
+
+      const ind = document.getElementById('master-indicator');
+      ind.classList.toggle('active', s.sending);
+
+      const desc = document.getElementById('master-desc');
+      if (!s.hec_configured) desc.textContent = 'Configure HEC endpoint first';
+      else if (!s.sending) desc.textContent = 'Ready — press Start to begin';
+      else if (s.mode === 'healthy') desc.textContent = `Sending healthy baseline for ${s.sites_enabled} sites`;
+      else if (s.mode === 'fault') desc.textContent = '⚠ Fault injection active — check site panel';
+
+      document.getElementById('btn-start').style.display = s.sending ? 'none' : '';
+      document.getElementById('btn-stop').style.display = s.sending ? '' : 'none';
+
+      const hecLogToggle = document.getElementById('cfg-hec-logging');
+      if (hecLogToggle && hecLogToggle.checked !== s.hec_logging_enabled) {
+        hecLogToggle.checked = s.hec_logging_enabled;
+      }
+
+    } catch (e) {}
+  }
+
+  // ── Init ──
+  loadConfig();
+  refreshFleet();
+  pollStatus();
+  setInterval(pollStatus, 3000);
+  setInterval(refreshFleet, 10000);
+</script>
+
+</body>
+</html>

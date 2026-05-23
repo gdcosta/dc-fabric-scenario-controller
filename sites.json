@@ -1,0 +1,73 @@
+{
+  "_comment": "Cisco DC Fabric — EMEA Site Fleet Identity. Each site's values hydrate event-templates.json at startup.",
+  "sites": [
+    {
+      "number": 1,
+      "name": "Oslo",
+      "code": "OSL",
+      "country": "Norway",
+      "region": "EMEA-North",
+      "ip_block": "201",
+      "core_rtr": "osl-c-001-rtr-1",
+      "edge_swi": "osl-e-310-swi-1",
+      "leaf_node": "cl201-eu-spdc",
+      "leaf_id": "201",
+      "te_agent": "osl-te-agent-01.emea.corp",
+      "erp_host": "erp-app-01.emea.corp",
+      "erp_ip": "10.14.22.84",
+      "blade_id": "osl-ucs-blade-01",
+      "chassis": "osl-ucs-chassis-01"
+    },
+    {
+      "number": 2,
+      "name": "Copenhagen",
+      "code": "CPH",
+      "country": "Denmark",
+      "region": "EMEA-North",
+      "ip_block": "202",
+      "core_rtr": "cph-c-001-rtr-1",
+      "edge_swi": "cph-e-951-swi-1",
+      "leaf_node": "cl202-eu-spdc",
+      "leaf_id": "202",
+      "te_agent": "cph-te-agent-01.emea.corp",
+      "erp_host": "erp-app-02.emea.corp",
+      "erp_ip": "10.14.22.85",
+      "blade_id": "cph-ucs-blade-01",
+      "chassis": "cph-ucs-chassis-01"
+    },
+    {
+      "number": 3,
+      "name": "Stockholm",
+      "code": "STO",
+      "country": "Sweden",
+      "region": "EMEA-North",
+      "ip_block": "203",
+      "core_rtr": "sto-c-001-rtr-1",
+      "edge_swi": "sto-e-410-swi-1",
+      "leaf_node": "cl203-eu-spdc",
+      "leaf_id": "203",
+      "te_agent": "sto-te-agent-01.emea.corp",
+      "erp_host": "erp-app-03.emea.corp",
+      "erp_ip": "10.14.22.86",
+      "blade_id": "sto-ucs-blade-01",
+      "chassis": "sto-ucs-chassis-01"
+    },
+    {
+      "number": 4,
+      "name": "Helsinki",
+      "code": "HEL",
+      "country": "Finland",
+      "region": "EMEA-North",
+      "ip_block": "204",
+      "core_rtr": "hel-c-001-rtr-1",
+      "edge_swi": "hel-e-510-swi-1",
+      "leaf_node": "cl204-eu-spdc",
+      "leaf_id": "204",
+      "te_agent": "hel-te-agent-01.emea.corp",
+      "erp_host": "erp-app-04.emea.corp",
+      "erp_ip": "10.14.22.87",
+      "blade_id": "hel-ucs-blade-01",
+      "chassis": "hel-ucs-chassis-01"
+    }
+  ]
+}
